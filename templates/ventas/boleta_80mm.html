@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Simulación Boleta 8cm - Parque Safari{% endblock %}
+
+{% block extra_css %}
+<style>
+    .ticket-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .boleta-80mm {
+        width: 80mm;
+        min-width: 80mm;
+        max-width: 80mm;
+        background: #ffffff;
+        color: #111111;
+        font-family: "Courier New", Courier, monospace;
+        font-size: 11px;
+        line-height: 1.3;
+        padding: 10px 8px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+        border: 1px solid #e2e2e2;
+    }
+
+    .boleta-80mm .centro {
+        text-align: center;
+    }
+
+    .boleta-80mm .derecha {
+        text-align: right;
+    }
+
+    .boleta-80mm .titulo {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+    }
+
+    .boleta-80mm .linea-guion {
+        border-top: 1px dashed #222222;
+        margin: 6px 0;
+    }
+
+    .boleta-80mm .linea-doble {
+        border-top: 2px solid #222222;
+        margin: 6px 0;
+    }
+
+    .boleta-80mm table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+    }
+
+    .boleta-80mm th,
+    .boleta-80mm td {
+        padding: 2px 0;
+        vertical-align: top;
+    }
+
+    .boleta-80mm .fila-total {
+        display: flex;
+        justify-content: space-between;
+        margin: 2px 0;
+    }
+
+    .boleta-80mm .gran-total {
+        font-size: 13px;
+        font-weight: 700;
+        margin-top: 4px;
+    }
+
+    @media print {
+        @page {
+            size: 80mm auto;
+            margin: 0;
+        }
+
+        body * {
+            visibility: hidden;
+        }
+
+        .boleta-80mm,
+        .boleta-80mm * {
+            visibility: visible;
+        }
+
+        .boleta-80mm {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 80mm;
+            box-shadow: none;
+            border: none;
+            padding: 4mm;
+        }
+
+        .no-print {
+            display: none !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ticket-wrapper">
+    <div class="d-flex gap-2 no-print">
+        <button type="button" onclick="window.print()" class="btn btn-sm btn-success fw-semibold">
+            <i class="bi bi-printer"></i> Imprimir Boleta (8 cm)
+        </button>
+        <a href="{% url 'ventas_pos' %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Volver a Caja / POS
+        </a>
+    </div>
+
+    <div class="boleta-80mm">
+        <div class="centro">
+            <div class="titulo">PARQUE SAFARI</div>
+            <div>PARQUE SAFARI SPA</div>
+            <div>RUT: 76.041.631-2</div>
+            <div>CAMINO PUNTA DE CORTEZ N° 4220</div>
+            <div>PARCELA N° 38 LOTE B (RUTA H-30)</div>
+            <div>RANCAGUA, O'HIGGINS, CHILE</div>
+            <div class="mt-1 fw-bold">LUGAR DE EXPEDICION</div>
+            <div>CAMINO PUNTA DE CORTEZ N° 4220</div>
+            <div>RANCAGUA, O'HIGGINS</div>
+        </div>
+
+        <div class="linea-guion"></div>
+
+        {% if venta %}
+            <div>FOLIO: {{ venta.id|stringformat:"06d" }}</div>
+            <div>FECHA: {{ venta.pagada_en|date:"d/m/Y h:i:s A" }}</div>
+            <div>MESA / ORDEN: {{ venta.pedido.mesa.codigo }} (#{{ venta.pedido.id }})</div>
+            <div>CAJERO: {{ venta.cajero.first_name|default:venta.cajero.username|upper }}</div>
+            <div>PAGO: {{ venta.get_metodo_pago_display|upper }}</div>
+        {% else %}
+            <div>FOLIO: A20603</div>
+            <div>FECHA: 12/06/2026 11:39:21 AM</div>
+            <div>ORDEN: A5</div>
+            <div>CAJERO: JUAN PEREZ</div>
+            <div>PAGO: EFECTIVO</div>
+        {% endif %}
+
+        <div class="linea-guion"></div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 14%;">CANT</th>
+                    <th style="width: 56%;">DESCRIPCION</th>
+                    <th style="width: 30%; text-align: right;">IMPORTE</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if venta and venta.pedido.detalles.all %}
+                    {% for item in venta.pedido.detalles.all %}
+                        <tr>
+                            <td>{{ item.cantidad }}</td>
+                            <td>{{ item.producto.nombre|upper }}</td>
+                            <td class="derecha">${{ item.subtotal }}</td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td>2</td>
+                        <td>CAFE PERSONAL</td>
+                        <td class="derecha">$1,200</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+
+        <div class="linea-guion"></div>
+
+        <div class="fila-total">
+            <span>DESCUENTO:</span>
+            <span>$0</span>
+        </div>
+        <div class="fila-total">
+            <span>CARGO:</span>
+            <span>$0</span>
+        </div>
+        <div class="linea-doble"></div>
+        <div class="fila-total gran-total">
+            <span>TOTAL:</span>
+            <span>{% if venta %}${{ venta.monto_total }}{% else %}$1,200{% endif %}</span>
+        </div>
+
+        <div class="linea-guion"></div>
+
+        <div class="centro mt-2">
+            <div>GRACIAS POR SU PREFERENCIA</div>
+            <div class="mt-1">WWW.PARQUESAFARI.CL</div>
+            <div class="mt-2">*** PARQUE SAFARI POS ***</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Administración - Parque Safari{% endblock %}
+
+{% block sidebar_menu %}
+    <a class="nav-link {% if pagina_activa == 'admin_dashboard' %}active{% endif %}" href="{% url 'admin_panel' %}">
+        <i class="bi bi-speedometer2"></i> Resumen General
+    </a>
+    <a class="nav-link {% if pagina_activa == 'productos' %}active{% endif %}" href="{% url 'gestion_productos' %}">
+        <i class="bi bi-card-list"></i> Carta / Productos
+    </a>
+    <a class="nav-link" href="{% url 'mesero_panel' %}">
+        <i class="bi bi-grid-3x3-gap"></i> Mapa de Mesas
+    </a>
+    <a class="nav-link" href="{% url 'cocina_panel' %}">
+        <i class="bi bi-fire"></i> Cocina
+    </a>
+    <a class="nav-link" href="{% url 'ventas_pos' %}">
+        <i class="bi bi-cash-register"></i> Caja / POS
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-0" style="color: var(--safari-green);">Panel de Administración</h3>
+        <small class="text-muted">Control operativo, ventas del día y gestión de carta</small>
+    </div>
+    <a href="{% url 'gestion_productos' %}" class="btn btn-sm fw-semibold" style="background-color: var(--safari-gold); color: #1b2617;">
+        <i class="bi bi-plus-circle"></i> Gestionar Carta
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="text-muted small">Ventas Hoy ({{ cantidad_ventas_dia }})</div>
+            <div class="fs-4 fw-bold" style="color: var(--safari-green);">${{ total_dia }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="text-muted small">Mesas en Uso</div>
+            <div class="fs-4 fw-bold text-dark">{{ mesas_ocupadas }} / {{ total_mesas }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="text-muted small">Pedidos Activos</div>
+            <div class="fs-4 fw-bold text-warning">{{ pedidos_activos }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="text-muted small">Productos Activos</div>
+            <div class="fs-4 fw-bold text-success">{{ productos_activos }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm p-4">
+            <h5 class="fw-bold mb-3" style="color: var(--safari-green);">Desglose por Medio de Pago (Hoy)</h5>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>Efectivo</span>
+                    <strong class="text-success">${{ total_efectivo }}</strong>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>Tarjeta (Débito / Crédito)</span>
+                    <strong class="text-primary">${{ total_tarjeta }}</strong>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>Transferencia</span>
+                    <strong>${{ total_transferencia }}</strong>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm p-4">
+            <h5 class="fw-bold mb-3" style="color: var(--safari-green);">Últimas Ventas del Día</h5>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>Venta</th>
+                            <th>Mesa</th>
+                            <th>Cajero</th>
+                            <th>Pago</th>
+                            <th class="text-end">Monto</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in ventas_recientes %}
+                            <tr>
+                                <td class="fw-semibold">#{{ v.id }}</td>
+                                <td>Mesa {{ v.pedido.mesa.codigo }}</td>
+                                <td class="small text-muted">{{ v.cajero.username|default:"-" }}</td>
+                                <td><span class="badge bg-light text-dark border">{{ v.get_metodo_pago_display }}</span></td>
+                                <td class="text-end fw-bold text-success">${{ v.monto_total }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-3">Sin ventas registradas hoy.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

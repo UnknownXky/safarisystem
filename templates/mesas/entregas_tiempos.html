@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Entregas y Tiempos - Parque Safari{% endblock %}
+
+{% block sidebar_menu %}
+    <a class="nav-link {% if pagina_activa == 'mapa' %}active{% endif %}" href="{% url 'mesero_panel' %}">
+        <i class="bi bi-grid-3x3-gap"></i> Mapa de Mesas (A1–H7)
+    </a>
+    <a class="nav-link {% if pagina_activa == 'tomar_pedido' %}active{% endif %}" href="{% url 'tomar_pedido' %}">
+        <i class="bi bi-plus-circle"></i> Tomar Pedido
+    </a>
+    <a class="nav-link {% if pagina_activa == 'entregas' %}active{% endif %}" href="{% url 'entregas_tiempos' %}">
+        <i class="bi bi-clock-history"></i> Entregas y Tiempos
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-0" style="color: var(--safari-green);">Entregas y Tiempos</h3>
+        <small class="text-muted">Seguimiento de tiempo por pedido y confirmación de entrega</small>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show py-2" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="card border-0 shadow-sm p-4 mb-4">
+    <h5 class="fw-bold mb-3" style="color: var(--safari-green);">Pedidos en Curso</h5>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Pedido</th>
+                    <th>Mesa</th>
+                    <th>Detalle</th>
+                    <th>Tiempo</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pedido in pedidos_pendientes %}
+                    <tr>
+                        <td class="fw-bold">#{{ pedido.id }}</td>
+                        <td><span class="badge bg-dark">Mesa {{ pedido.mesa.codigo }}</span></td>
+                        <td class="small">
+                            {% for d in pedido.detalles.all %}
+                                <div>{{ d.cantidad }}x {{ d.producto.nombre }}{% if d.observacion %} <em>({{ d.observacion }})</em>{% endif %}</div>
+                            {% endfor %}
+                        </td>
+                        <td>
+                            <span class="fw-bold {% if pedido.minutos_transcurridos >= 20 %}text-danger{% elif pedido.minutos_transcurridos >= 10 %}text-warning{% else %}text-success{% endif %}">
+                                {{ pedido.minutos_transcurridos }} min
+                            </span>
+                        </td>
+                        <td><span class="badge bg-warning text-dark">{{ pedido.get_estado_display }}</span></td>
+                        <td class="text-end">
+                            <form method="post" action="{% url 'marcar_entregado' pedido.id %}" class="d-inline-flex align-items-center gap-2">
+                                {% csrf_token %}
+                                <div class="form-check form-check-inline m-0 small">
+                                    <input class="form-check-input" type="checkbox" name="liberar_mesa" id="liberar_{{ pedido.id }}">
+                                    <label class="form-check-label" for="liberar_{{ pedido.id }}">Liberar mesa</label>
+                                </div>
+                                <button type="submit" class="btn btn-sm btn-success">
+                                    <i class="bi bi-check2-circle"></i> Entregado
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No hay pedidos pendientes de entrega.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm p-4">
+    <h5 class="fw-bold mb-3 text-muted">Entregados Recientemente</h5>
+    <ul class="list-group list-group-flush small">
+        {% for p in pedidos_entregados %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span><strong>Pedido #{{ p.id }}</strong> · Mesa {{ p.mesa.codigo }} ({{ p.total|default:0 }} CLP)</span>
+                <span class="text-success fw-semibold">Demora total: {{ p.minutos_transcurridos }} min</span>
+            </li>
+        {% empty %}
+            <li class="list-group-item text-muted">Aún no hay pedidos entregados hoy.</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

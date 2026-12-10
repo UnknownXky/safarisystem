@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Tomar Pedido - Parque Safari{% endblock %}
+
+{% block sidebar_menu %}
+    <a class="nav-link {% if pagina_activa == 'mapa' %}active{% endif %}" href="{% url 'mesero_panel' %}">
+        <i class="bi bi-grid-3x3-gap"></i> Mapa de Mesas (A1–H7)
+    </a>
+    <a class="nav-link {% if pagina_activa == 'tomar_pedido' %}active{% endif %}" href="{% url 'tomar_pedido' %}">
+        <i class="bi bi-plus-circle"></i> Tomar Pedido
+    </a>
+    <a class="nav-link {% if pagina_activa == 'entregas' %}active{% endif %}" href="{% url 'entregas_tiempos' %}">
+        <i class="bi bi-clock-history"></i> Entregas y Tiempos
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-0" style="color: var(--safari-green);">Tomar Pedido</h3>
+        <small class="text-muted">Selecciona una mesa, añade productos y envía a comanda</small>
+    </div>
+    <a href="{% url 'mesero_panel' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left"></i> Volver al Mapa
+    </a>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show py-2" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm p-4">
+            <h5 class="fw-bold mb-3" style="color: var(--safari-green);">Agregar Ítem a Mesa</h5>
+            <form method="post" action="{% url 'tomar_pedido' %}">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="mesa_id" class="form-label fw-semibold">Mesa</label>
+                    <select name="mesa_id" id="mesa_id" class="form-select" required>
+                        <option value="">-- Selecciona una mesa --</option>
+                        {% for m in mesas %}
+                            <option value="{{ m.id }}" {% if mesa_preseleccionada == m.id|stringformat:"s" %}selected{% endif %}>
+                                Mesa {{ m.codigo }} ({{ m.get_estado_display }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="producto_id" class="form-label fw-semibold">Producto</label>
+                    <select name="producto_id" id="producto_id" class="form-select" required>
+                        <option value="">-- Selecciona producto --</option>
+                        {% for p in productos %}
+                            <option value="{{ p.id }}">{{ p.nombre }} — ${{ p.precio }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-4">
+                        <label for="cantidad" class="form-label fw-semibold">Cantidad</label>
+                        <input type="number" name="cantidad" id="cantidad" class="form-control" min="1" value="1" required>
+                    </div>
+                    <div class="col-8">
+                        <label for="observacion" class="form-label fw-semibold">Observación</label>
+                        <input type="text" name="observacion" id="observacion" class="form-control" placeholder="Ej: sin mayonesa">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-success w-100 fw-semibold">
+                    <i class="bi bi-send-check me-1"></i> Enviar a Pedido
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm p-4">
+            <h5 class="fw-bold mb-3" style="color: var(--safari-green);">Pedidos Activos en Salón</h5>
+            {% for pedido in pedidos_activos %}
+                <div class="border rounded-3 p-3 mb-3 bg-light">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <span class="fw-bold fs-6">Mesa {{ pedido.mesa.codigo }}</span>
+                            <span class="text-muted small ms-2">Pedido #{{ pedido.id }} · {{ pedido.minutos_transcurridos }} min</span>
+                        </div>
+                        <span class="badge bg-warning text-dark">{{ pedido.get_estado_display }}</span>
+                    </div>
+                    <ul class="list-unstyled mb-2 small">
+                        {% for d in pedido.detalles.all %}
+                            <li>
+                                <strong>{{ d.cantidad }}x</strong> {{ d.producto.nombre }}
+                                {% if d.observacion %}<span class="text-muted">({{ d.observacion }})</span>{% endif %}
+                                — <span class="fw-semibold">${{ d.subtotal }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    <div class="text-end fw-bold" style="color: var(--safari-green);">
+                        Total: ${{ pedido.total }}
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-muted mb-0">No hay pedidos activos en este momento.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

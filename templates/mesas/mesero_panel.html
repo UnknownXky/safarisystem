@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Mapa de Mesas - Parque Safari{% endblock %}
+
+{% block extra_css %}
+<style>
+    .mesa-card {
+        border-radius: 0.75rem;
+        border: 2px solid transparent;
+        transition: transform 0.12s ease, box-shadow 0.12s ease;
+        cursor: pointer;
+    }
+    .mesa-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0.4rem 0.8rem rgba(0, 0, 0, 0.08);
+    }
+    .mesa-DISPONIBLE {
+        background-color: #eaf7ee;
+        border-color: #2e9e5b;
+        color: #165b33;
+    }
+    .mesa-OCUPADA {
+        background-color: #fff4e5;
+        border-color: #e5a00d;
+        color: #7a4f01;
+    }
+    .mesa-RESERVADA {
+        background-color: #eef4ff;
+        border-color: #3b7ddd;
+        color: #1d4ed8;
+    }
+    .mesa-EN_ATENCION {
+        background-color: #fdecec;
+        border-color: #dc3545;
+        color: #842029;
+    }
+</style>
+{% endblock %}
+
+{% block sidebar_menu %}
+    <a class="nav-link {% if pagina_activa == 'mapa' %}active{% endif %}" href="{% url 'mesero_panel' %}">
+        <i class="bi bi-grid-3x3-gap"></i> Mapa de Mesas (A1–H7)
+    </a>
+    <a class="nav-link {% if pagina_activa == 'tomar_pedido' %}active{% endif %}" href="{% url 'tomar_pedido' %}">
+        <i class="bi bi-plus-circle"></i> Tomar Pedido
+    </a>
+    <a class="nav-link {% if pagina_activa == 'entregas' %}active{% endif %}" href="{% url 'entregas_tiempos' %}">
+        <i class="bi bi-clock-history"></i> Entregas y Tiempos
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-0" style="color: var(--safari-green);">Mapa de Mesas (A1 – H7)</h3>
+        <small class="text-muted">Haz clic en una mesa para cambiar su estado</small>
+    </div>
+    <div class="d-flex flex-wrap gap-2 small">
+        <span class="badge bg-success-subtle text-success border border-success px-3 py-2">Disponible</span>
+        <span class="badge bg-warning-subtle text-dark border border-warning px-3 py-2">Ocupada</span>
+        <span class="badge bg-primary-subtle text-primary border border-primary px-3 py-2">Reservada</span>
+        <span class="badge bg-danger-subtle text-danger border border-danger px-3 py-2">En Atención</span>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show py-2" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="text-muted small">Disponibles</div>
+            <div class="fs-3 fw-bold text-success">{{ total_disponibles }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="text-muted small">Ocupadas</div>
+            <div class="fs-3 fw-bold text-warning">{{ total_ocupadas }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="text-muted small">Reservadas</div>
+            <div class="fs-3 fw-bold text-primary">{{ total_reservadas }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="text-muted small">En Atención</div>
+            <div class="fs-3 fw-bold text-danger">{{ total_atencion }}</div>
+        </div>
+    </div>
+</div>
+
+{% for fila in mesas_por_fila %}
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            <div class="fw-bold mb-2" style="color: var(--safari-green);">Sector {{ fila.letra }}</div>
+            <div class="row row-cols-2 row-cols-sm-4 row-cols-md-7 g-2">
+                {% for mesa in fila.mesas %}
+                    <div class="col">
+                        <div class="p-3 mesa-card mesa-{{ mesa.estado }}"
+                             data-bs-toggle="modal"
+                             data-bs-target="#modalMesa"
+                             data-mesa-id="{{ mesa.id }}"
+                             data-mesa-codigo="{{ mesa.codigo }}"
+                             data-mesa-estado="{{ mesa.estado }}"
+                             data-mesa-capacidad="{{ mesa.capacidad }}"
+                             data-mesa-mesero="{{ mesa.mesero.username|default:'Sin asignar' }}">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-bold fs-5">{{ mesa.codigo }}</span>
+                                <span class="small"><i class="bi bi-people-fill"></i> {{ mesa.capacidad }}</span>
+                            </div>
+                            <div class="small fw-semibold mt-1">{{ mesa.get_estado_display }}</div>
+                            <div class="text-truncate" style="font-size: 0.72rem; opacity: 0.85;">
+                                {{ mesa.mesero.username|default:"Libre" }}
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="col-12 text-muted small">Sin mesas registradas en este sector.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% endfor %}
+
+<!-- Modal Cambiar Estado -->
+<div class="modal fade" id="modalMesa" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form id="formEstadoMesa" method="post" action="">
+                {% csrf_token %}
+                <div class="modal-header" style="background-color: var(--safari-green); color: #fff;">
+                    <h5 class="modal-title">Mesa <span id="modalCodigo" class="text-warning"></span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted mb-3">
+                        Capacidad: <strong id="modalCapacidad"></strong> personas ·
+                        Mesero actual: <strong id="modalMesero"></strong>
+                    </p>
+                    <label for="selectEstado" class="form-label fw-semibold">Nuevo estado</label>
+                    <select name="estado" id="selectEstado" class="form-select">
+                        {% for valor, etiqueta in estados_disponibles %}
+                            <option value="{{ valor }}">{{ etiqueta }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Guardar estado</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const modalMesa = document.getElementById("modalMesa");
+    if (modalMesa) {
+        modalMesa.addEventListener("show.bs.modal", function (event) {
+            const card = event.relatedTarget;
+            const id = card.getAttribute("data-mesa-id");
+            const codigo = card.getAttribute("data-mesa-codigo");
+            const estado = card.getAttribute("data-mesa-estado");
+            const capacidad = card.getAttribute("data-mesa-capacidad");
+            const mesero = card.getAttribute("data-mesa-mesero");
+
+            document.getElementById("modalCodigo").textContent = codigo;
+            document.getElementById("modalCapacidad").textContent = capacidad;
+            document.getElementById("modalMesero").textContent = mesero;
+            document.getElementById("selectEstado").value = estado;
+            document.getElementById("formEstadoMesa").action = `/mesas/mesa/${id}/estado/`;
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Ventas y POS - Parque Safari{% endblock %}
+
+{% block sidebar_menu %}
+    <a class="nav-link {% if pagina_activa == 'pos' %}active{% endif %}" href="{% url 'ventas_pos' %}">
+        <i class="bi bi-cash-register"></i> Caja / POS
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-0" style="color: var(--safari-green);">Ventas y Punto de Venta (POS)</h3>
+        <small class="text-muted">Cobro de comandas por mesa, medios de pago y cierre del día</small>
+    </div>
+    <span class="badge px-3 py-2 fs-6" style="background-color: var(--safari-gold); color: #1b2617;">
+        Ventas Hoy: ${{ total_dia }} ({{ cantidad_ventas_dia }})
+    </span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="text-muted small">Total Recaudado Hoy</div>
+            <div class="fs-4 fw-bold" style="color: var(--safari-green);">${{ total_dia }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="text-muted small">Efectivo</div>
+            <div class="fs-4 fw-bold text-success">${{ total_efectivo }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="text-muted small">Tarjeta</div>
+            <div class="fs-4 fw-bold text-primary">${{ total_tarjeta }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="text-muted small">Transferencia</div>
+            <div class="fs-4 fw-bold text-dark">${{ total_transferencia }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm p-4">
+            <h5 class="fw-bold mb-3" style="color: var(--safari-green);">Pedidos Pendientes de Cobro</h5>
+
+            {% for pedido in pedidos_por_cobrar %}
+                <div class="border rounded-3 p-3 mb-3 bg-light">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <span class="fw-bold fs-5">Mesa {{ pedido.mesa.codigo }}</span>
+                            <span class="text-muted small ms-2">Pedido #{{ pedido.id }} · Mesero: {{ pedido.mesero.username|default:"-" }}</span>
+                        </div>
+                        <span class="badge {% if pedido.estado == 'ENTREGADO' %}bg-success{% elif pedido.estado == 'LISTO' %}bg-primary{% else %}bg-warning text-dark{% endif %}">
+                            {{ pedido.get_estado_display }}
+                        </span>
+                    </div>
+
+                    <ul class="list-unstyled small mb-3">
+                        {% for d in pedido.detalles.all %}
+                            <li>
+                                <strong>{{ d.cantidad }}x</strong> {{ d.producto.nombre }}
+                                {% if d.observacion %}<span class="text-muted">({{ d.observacion }})</span>{% endif %}
+                                — <span class="fw-semibold">${{ d.subtotal }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+
+                    <form method="post" action="{% url 'cobrar_pedido' pedido.id %}" class="row g-2 align-items-end border-top pt-3">
+                        {% csrf_token %}
+                        <div class="col-sm-4">
+                            <label class="form-label small fw-semibold mb-1">Medio de Pago</label>
+                            <select name="metodo_pago" class="form-select form-select-sm" required>
+                                {% for valor, etiqueta in metodos_pago %}
+                                    <option value="{{ valor }}">{{ etiqueta }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label small fw-semibold mb-1">Recibido (Efectivo)</label>
+                            <input type="number" name="monto_recibido" class="form-control form-control-sm" min="0" placeholder="Total: ${{ pedido.total }}">
+                        </div>
+                        <div class="col-sm-4">
+                            <button type="submit" class="btn btn-sm btn-success w-100 fw-semibold">
+                                <i class="bi bi-check-lg"></i> Cobrar ${{ pedido.total }}
+                            </button>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check small mt-1">
+                                <input class="form-check-input" type="checkbox" name="liberar_mesa" id="liberar_pos_{{ pedido.id }}" checked>
+                                <label class="form-check-label" for="liberar_pos_{{ pedido.id }}">
+                                    Liberar Mesa {{ pedido.mesa.codigo }} al terminar el cobro
+                                </label>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            {% empty %}
+                <p class="text-muted mb-0">No hay pedidos pendientes de cobro en este momento.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm p-4">
+            <h5 class="fw-bold mb-3" style="color: var(--safari-green);">Ventas Registradas Hoy</h5>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>Venta</th>
+                            <th>Mesa</th>
+                            <th>Pago</th>
+                            <th>Monto</th>
+                            <th class="text-end">Boleta</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in ventas_recientes %}
+                            <tr>
+                                <td class="fw-semibold">#{{ v.id }} <span class="text-muted small">(P#{{ v.pedido.id }})</span></td>
+                                <td>Mesa {{ v.pedido.mesa.codigo }}</td>
+                                <td><span class="badge bg-light text-dark border">{{ v.get_metodo_pago_display }}</span></td>
+                                <td class="text-end fw-bold text-success">${{ v.monto_total }}</td>
+                                <td class="text-end">
+                                    <a href="{% url 'simular_boleta' v.id %}" class="btn btn-sm btn-outline-dark" title="Ver Boleta 8cm">
+                                        <i class="bi bi-receipt"></i> Boleta
+                                    </a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-3">Aún no hay ventas hoy.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
