@@ -6,6 +6,15 @@ from mesas.models import Pedido
 
 
 class Venta(models.Model):
+
+    subtotal = models.PositiveIntegerField(default=0)
+    neto = models.PositiveIntegerField(default=0)
+    iva = models.PositiveIntegerField(default=0)
+    propina = models.PositiveIntegerField(default=0)
+    monto_total = models.PositiveIntegerField(default=0)
+    monto_recibido = models.PositiveIntegerField(default=0)
+    vuelto = models.PositiveIntegerField(default=0)
+
     class MetodoPago(models.TextChoices):
         EFECTIVO = "EFECTIVO", "Efectivo"
         TARJETA = "TARJETA", "Tarjeta (Débito / Crédito)"

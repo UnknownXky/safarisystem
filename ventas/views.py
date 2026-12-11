@@ -15,6 +15,9 @@ from .models import Venta
 @rol_requerido("CAJERO")
 def simular_boleta(request, venta_id=None):
     venta = None
+    pedido = None
+    detalles = []
+
     if venta_id is not None:
         venta = get_object_or_404(
             Venta.objects.select_related("pedido__mesa", "cajero").prefetch_related(
@@ -22,10 +25,14 @@ def simular_boleta(request, venta_id=None):
             ),
             id=venta_id,
         )
+        pedido = venta.pedido
+        detalles = pedido.detalles.all() if pedido else []
 
     contexto = {
         "pagina_activa": "ventas_pos",
         "venta": venta,
+        "pedido": pedido,
+        "detalles": detalles,
     }
     return render(request, "ventas/boleta_80mm.html", contexto)
 
@@ -119,10 +126,38 @@ def cobrar_pedido(request, pedido_id):
         monto_recibido = monto_total
         vuelto = 0
 
+    subtotal = int(pedido.total)
+    neto = round(subtotal / 1.19)
+    iva = subtotal - neto
+
+    incluir_propina = request.POST.get("incluir_propina") == "1"
+    propina_custom = request.POST.get("propina_monto", "").strip()
+    
+    if propina_custom.isdigit():
+        propina = int(propina_custom)
+    elif incluir_propina:
+        propina = round(subtotal * 0.10)
+    else:
+        propina = 0
+    
+    monto_total = subtotal + propina
+
+    if metodo_pago == "EFECTIVO":
+        raw_recibido = request.POST.get("monto_recibido", "").strip()
+        monto_recibido = int(raw_recibido) if raw_recibido.isdigit() else monto_total
+        vuelto = max(0, monto_recibido - monto_total)
+    else:
+        monto_recibido = monto_total
+        vuelto = 0
+
     Venta.objects.create(
         pedido=pedido,
         cajero=request.user,
         metodo_pago=metodo_pago,
+        subtotal=subtotal,
+        neto=neto,
+        iva=iva,
+        propina=propina,
         monto_total=monto_total,
         monto_recibido=monto_recibido,
         vuelto=vuelto,

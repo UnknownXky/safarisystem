@@ -74,6 +74,35 @@
 
                     <form method="post" action="{% url 'cobrar_pedido' pedido.id %}" class="row g-2 align-items-end border-top pt-3">
                         {% csrf_token %}
+
+                        <div class="row g-2 align-items-end mt-1">
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input
+                                        class="form-check-input"
+                                        type="checkbox"
+                                        name="incluir_propina"
+                                        value="1"
+                                        id="propina_{{ pedido.id }}"
+                                    >
+                                    <label class="form-check-label" for="propina_{{ pedido.id }}">
+                                        Incluir propina sugerida (10%)
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label mb-1">Propina personalizada (opcional)</label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    name="propina_monto"
+                                    class="form-control form-control-sm"
+                                    placeholder="Ej: 1000"
+                                >
+                            </div>
+                        </div>
+
                         <div class="col-sm-4">
                             <label class="form-label small fw-semibold mb-1">Medio de Pago</label>
                             <select name="metodo_pago" class="form-select form-select-sm" required>
