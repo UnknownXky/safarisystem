@@ -8,5 +8,4 @@ urlpatterns = [
     path("ventas/", include("ventas.urls")),
     path("mesas/", include("mesas.urls")),
     path("cocina/", include("cocina.urls")),
-    path("ventas/", include("ventas.urls")),
 ]

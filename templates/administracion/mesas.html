@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Gestión de Mesas - Parque Safari{% endblock %}
+
+{% block sidebar_menu %}
+    <a class="nav-link {% if pagina_activa == 'admin_dashboard' %}active{% endif %}" href="{% url 'admin_panel' %}">
+        <i class="bi bi-speedometer2"></i> Resumen General
+    </a>
+    <a class="nav-link {% if pagina_activa == 'usuarios' %}active{% endif %}" href="{% url 'gestion_usuarios' %}">
+        <i class="bi bi-people"></i> Usuarios
+    </a>
+    <a class="nav-link {% if pagina_activa == 'mesas' %}active{% endif %}" href="{% url 'gestion_mesas' %}">
+        <i class="bi bi-table"></i> Gestión de Mesas
+    </a>
+    <a class="nav-link {% if pagina_activa == 'productos' %}active{% endif %}" href="{% url 'gestion_productos' %}">
+        <i class="bi bi-card-list"></i> Carta / Productos
+    </a>
+    <a class="nav-link" href="{% url 'mesero_panel' %}">
+        <i class="bi bi-grid-3x3-gap"></i> Mapa de Mesas
+    </a>
+    <a class="nav-link" href="{% url 'cocina_panel' %}">
+        <i class="bi bi-fire"></i> Cocina
+    </a>
+    <a class="nav-link" href="{% url 'ventas_pos' %}">
+        <i class="bi bi-cash-register"></i> Caja / POS
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-0" style="color: var(--safari-green);">Gestión de Mesas</h3>
+        <small class="text-muted">Alta, edición y baja de mesas por sector y código</small>
+    </div>
+    <a href="{% url 'admin_panel' %}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver al Panel
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm p-4">
+            <h5 class="fw-bold mb-3" style="color: var(--safari-green);">Nueva Mesa</h5>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% for field in form_crear %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                            <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-sm fw-semibold w-100 py-2" style="background-color: var(--safari-gold); color: #1b2617;">
+                    <i class="bi bi-plus-lg"></i> Guardar Mesa
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm p-4">
+            <h5 class="fw-bold mb-3" style="color: var(--safari-green);">
+                Mesas Registradas ({{ mesas|length }})
+            </h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Sector</th>
+                            <th>Capacidad</th>
+                            <th>Estado</th>
+                            <th>Mesero</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in mesas %}
+                            <tr>
+                                <td class="fw-bold">{{ m.codigo }}</td>
+                                <td class="small">Sector {{ m.fila }}</td>
+                                <td class="small">{{ m.capacidad }} pers.</td>
+                                <td>
+                                    <span class="badge bg-light text-dark border">{{ m.get_estado_display }}</span>
+                                </td>
+                                <td class="small text-muted">{{ m.mesero.username|default:"Sin asignar" }}</td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex gap-1">
+                                        <a href="{% url 'editar_mesa' m.id %}" class="btn btn-sm btn-outline-dark">
+                                            <i class="bi bi-pencil-square"></i> Editar
+                                        </a>
+                                        <form method="post" action="{% url 'eliminar_mesa' m.id %}" class="d-inline" onsubmit="return confirm('¿Eliminar la mesa {{ m.codigo }}?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">No hay mesas registradas.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

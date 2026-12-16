@@ -20,8 +20,9 @@ def rol_requerido(*roles_permitidos, permitir_admin=True):
             if user.is_superuser:
                 return view_func(request, *args, **kwargs)
 
-            if permitir_admin and rol_usuario == "ADMIN":
+            if permitir_admin and rol_usuario == "ADMINISTRADOR":
                 return view_func(request, *args, **kwargs)
+
 
             if rol_usuario in roles_permitidos:
                 return view_func(request, *args, **kwargs)

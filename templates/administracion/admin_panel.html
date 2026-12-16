@@ -5,6 +5,12 @@
     <a class="nav-link {% if pagina_activa == 'admin_dashboard' %}active{% endif %}" href="{% url 'admin_panel' %}">
         <i class="bi bi-speedometer2"></i> Resumen General
     </a>
+    <a class="nav-link {% if pagina_activa == 'usuarios' %}active{% endif %}" href="{% url 'gestion_usuarios' %}">
+        <i class="bi bi-people"></i> Usuarios
+    </a>
+    <a class="nav-link {% if pagina_activa == 'mesas' %}active{% endif %}" href="{% url 'gestion_mesas' %}">
+        <i class="bi bi-table"></i> Gestión de Mesas
+    </a>
     <a class="nav-link {% if pagina_activa == 'productos' %}active{% endif %}" href="{% url 'gestion_productos' %}">
         <i class="bi bi-card-list"></i> Carta / Productos
     </a>

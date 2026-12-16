@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Editar Usuario - Parque Safari{% endblock %}
+
+{% block sidebar_menu %}
+    <a class="nav-link" href="{% url 'admin_panel' %}">
+        <i class="bi bi-speedometer2"></i> Resumen General
+    </a>
+    <a class="nav-link active" href="{% url 'gestion_usuarios' %}">
+        <i class="bi bi-people"></i> Usuarios
+    </a>
+    <a class="nav-link" href="{% url 'gestion_productos' %}">
+        <i class="bi bi-card-list"></i> Carta / Productos
+    </a>
+    <a class="nav-link" href="{% url 'mesero_panel' %}">
+        <i class="bi bi-grid-3x3-gap"></i> Mapa de Mesas
+    </a>
+    <a class="nav-link" href="{% url 'cocina_panel' %}">
+        <i class="bi bi-fire"></i> Cocina
+    </a>
+    <a class="nav-link" href="{% url 'ventas_pos' %}">
+        <i class="bi bi-cash-register"></i> Caja / POS
+    </a>
+{% endblock %}
+
+{% block content %}
+
+{% if es_propia_cuenta %}
+    <div class="alert alert-info small mb-3">
+        <i class="bi bi-shield-lock"></i>
+        Estás editando tu propia cuenta. Por seguridad, tu rol de <strong>Administrador</strong> y el estado <strong>Activo</strong> no se pueden modificar desde aquí.
+    </div>
+{% endif %}
+
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-0" style="color: var(--safari-green);">Editar Usuario: {{ usuario.username }}</h3>
+        <small class="text-muted">Modificar datos, rol asignado o estado de acceso</small>
+    </div>
+    <a href="{% url 'gestion_usuarios' %}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver a Usuarios
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm p-4">
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% for field in form %}
+                    <div class="mb-3">
+                        {% if field.field.widget.input_type == "checkbox" %}
+                            <div class="form-check">
+                                {{ field }}
+                                <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            </div>
+                        {% else %}
+                            <label class="form-label fw-semibold small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                        {% endif %}
+                        {% if field.errors %}
+                            <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-sm fw-semibold px-4 py-2" style="background-color: var(--safari-gold); color: #1b2617;">
+                    <i class="bi bi-check-lg"></i> Guardar Cambios
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

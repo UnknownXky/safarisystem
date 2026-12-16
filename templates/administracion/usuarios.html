@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Usuarios y Roles - Parque Safari{% endblock %}
+
+{% block sidebar_menu %}
+    <a class="nav-link" href="{% url 'admin_panel' %}">
+        <i class="bi bi-speedometer2"></i> Resumen General
+    </a>
+    <a class="nav-link active" href="{% url 'gestion_usuarios' %}">
+        <i class="bi bi-people"></i> Usuarios
+    </a>
+    <a class="nav-link" href="{% url 'gestion_productos' %}">
+        <i class="bi bi-card-list"></i> Carta / Productos
+    </a>
+    <a class="nav-link" href="{% url 'mesero_panel' %}">
+        <i class="bi bi-grid-3x3-gap"></i> Mapa de Mesas
+    </a>
+    <a class="nav-link" href="{% url 'cocina_panel' %}">
+        <i class="bi bi-fire"></i> Cocina
+    </a>
+    <a class="nav-link" href="{% url 'ventas_pos' %}">
+        <i class="bi bi-cash-register"></i> Caja / POS
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-0" style="color: var(--safari-green);">Gestión de Usuarios y Roles</h3>
+        <small class="text-muted">Alta de personal, asignación de roles (RBAC) y control de acceso</small>
+    </div>
+    <a href="{% url 'admin_panel' %}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver al Panel
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm p-4">
+            <h5 class="fw-bold mb-3" style="color: var(--safari-green);">Crear Nuevo Usuario</h5>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% for field in form_crear %}
+                    <div class="mb-3">
+                        {% if field.field.widget.input_type == "checkbox" %}
+                            <div class="form-check">
+                                {{ field }}
+                                <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            </div>
+                        {% else %}
+                            <label class="form-label fw-semibold small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                        {% endif %}
+                        {% if field.help_text %}
+                            <div class="form-text small">{{ field.help_text|safe }}</div>
+                        {% endif %}
+                        {% if field.errors %}
+                            <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-sm fw-semibold w-100 py-2" style="background-color: var(--safari-gold); color: #1b2617;">
+                    <i class="bi bi-person-plus"></i> Guardar Usuario
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm p-4">
+            <h5 class="fw-bold mb-3" style="color: var(--safari-green);">
+                Usuarios Registrados ({{ usuarios|length }})
+            </h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Usuario</th>
+                            <th>RUT</th>
+                            <th>Rol</th>
+                            <th>Estado</th>
+                            <th class="text-end">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in usuarios %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">{{ u.username }}</div>
+                                    <div class="small text-muted">{{ u.get_full_name|default:"-" }}</div>
+                                </td>
+                                <td class="small">{{ u.rut }}</td>
+                                <td>
+                                    <span class="badge bg-light text-dark border">{{ u.get_rol_display }}</span>
+                                </td>
+                                <td>
+                                    {% if u.is_active %}
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle">Activo</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary border">Inactivo</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <a href="{% url 'editar_usuario' u.id %}" class="btn btn-sm btn-outline-dark">
+                                        <i class="bi bi-pencil-square"></i> Editar
+                                    </a>
+                                    {% if u.id != request.user.id and u.rol != "ADMINISTRADOR" and not u.is_superuser %}
+                                        <form method="post" action="{% url 'eliminar_usuario' u.id %}" class="d-inline" onsubmit="return confirm('¿Eliminar al usuario {{ u.username }}?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">No hay usuarios registrados.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
